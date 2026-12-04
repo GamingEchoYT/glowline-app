@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Glowline DRL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped companion app for an aftermarket lighting kit: confident, calm, premium
+   IDEA: the phone app that drives the lights: hero car, big power switch, scenes, device page
+   PICTURE: your Hornet at sunset, headlights live, the photo blurred behind the whole app
+   COLOUR: dusk photo, frosted dark glass, white type; accent = the live LED colour
+   TYPE: Titillium Web. LAYOUT: one 520px app column, hero > status > controls, bottom tab bar */
+:root{color-scheme:dark;--ink:#f3f5f8;--mute:#a2a9b3;--acc:#e8f1ff;--glass:rgba(10,12,16,.5);--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:#05070a}
+body{color:var(--ink);font:16px/1.45 "Titillium Web",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.bgphoto{position:fixed;inset:-60px;background:url(scene.jpg) center 30%/cover no-repeat;filter:blur(28px) brightness(.4) saturate(1.15);pointer-events:none}
+.app{position:relative;max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header{display:flex;align-items:center;gap:10px;padding:max(16px,env(safe-area-inset-top)) 18px 10px}
+.logo{display:flex;align-items:center;gap:9px;font:700 20px/1 "Titillium Web",sans-serif;letter-spacing:.02em}
+.logo svg{width:30px;height:18px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13.5px;padding:7px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:var(--ink)}
+.chip i{width:8px;height:8px;border-radius:50%;background:#46d483;box-shadow:0 0 8px #46d483}
+.chip.off i{background:#6b7280;box-shadow:none}
+.chip.search i{background:#f2c14e;box-shadow:0 0 8px #f2c14e;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.hero{position:relative;aspect-ratio:16/10;-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.status{display:flex;align-items:center;gap:14px;padding:0 18px;margin-top:-34px;position:relative}
+.status h1{font:700 26px/1.1 "Titillium Web",sans-serif;margin:0}
+.status p{margin:2px 0 0;color:var(--mute);font-size:14.5px}
+.power{margin-left:auto;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:var(--mute);cursor:pointer;display:grid;place-items:center;flex:none;transition:box-shadow .3s,color .3s}
+.power svg{width:26px;height:26px}
+.power[aria-pressed=true]{color:#fff;box-shadow:0 0 0 2px var(--acc),0 0 28px -4px var(--acc)}
+.card{margin:14px 14px 0;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.card h2{font:600 16px/1.2 "Titillium Web",sans-serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline}
+.card h2 small{font-weight:400;font-size:13.5px;color:var(--mute)}
+.sw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.sw button{aspect-ratio:1;width:100%;min-height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;box-shadow:0 0 16px -4px var(--g)}
+.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 0 5px #fff,0 0 22px var(--g)}
+.fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fx button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);font:600 13px/1.15 "Titillium Web",sans-serif;min-height:66px;border-radius:14px;cursor:pointer;padding:8px 4px;text-align:center}
+.fx button svg{width:26px;height:12px;color:var(--mute)}
+.fx button[aria-pressed=true]{border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.08);box-shadow:0 0 16px -6px var(--acc)}
+.fx button[aria-pressed=true] svg{color:var(--acc)}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:6px}
+.ctl span{font-size:14.5px;color:var(--mute);width:78px}
+.ctl output{font-size:14px;font-variant-numeric:tabular-nums;width:44px;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p) 100% no-repeat,rgba(255,255,255,.14)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
+.scenes{display:grid;gap:10px}
+.scene{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:12px 14px;cursor:pointer;font:inherit;min-height:64px}
+.scene i{width:40px;height:40px;border-radius:12px;flex:none;box-shadow:0 0 18px -4px var(--g)}
+.scene b{display:block;font-weight:600}
+.scene small{color:var(--mute);font-size:13.5px}
+.scene em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:12px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:var(--ink);font:600 15px "Titillium Web",sans-serif;cursor:pointer}
+.dev{display:flex;align-items:center;gap:14px}
+.dev .ic{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.dev .ic svg{width:30px;height:18px}
+.dev b{display:block;font-size:17px}
+.dev small{color:var(--mute)}
+dl.kv{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;gap:9px 12px;font-size:14.5px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#fw{cursor:default;user-select:none;-webkit-user-select:none}
+.meter{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:6px}
+.meter div{height:100%;width:0;background:var(--acc);transition:width .2s}
+pre{margin:12px 0 0;max-height:280px;overflow:auto;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;padding:12px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#d3d9e0}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.tests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:600 14px "Titillium Web",sans-serif;cursor:pointer}
+.tbtn svg{width:26px;height:26px;color:#ffb347}
+.tbtn[aria-pressed=true]{border-color:#ffb347;background:rgba(255,150,40,.14);box-shadow:0 0 18px -6px #ff9a2e}
+.tbtn[aria-pressed=true] svg{animation:blink .8s steps(1) infinite}
+@keyframes blink{75%{opacity:.2}}
+nav.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(8,10,14,.72);border-top:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
+nav.tabbar button{flex:1;background:none;border:0;color:var(--mute);font:600 12.5px "Titillium Web",sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;cursor:pointer;border-radius:12px}
+nav.tabbar svg{width:24px;height:24px}
+nav.tabbar button[aria-selected=true]{color:#fff}
+nav.tabbar button[aria-selected=true] svg{color:var(--acc);filter:drop-shadow(0 0 6px var(--acc))}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(20,24,30,.92);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap}
+.toast.on{opacity:1}
+.demo{text-align:center;color:#7f8893;font-size:12.5px;margin:18px 16px 0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+h2 .hr{display:flex;align-items:baseline;gap:10px}
+.link{background:none;border:0;color:var(--acc);font:600 14px "Titillium Web",sans-serif;cursor:pointer;padding:6px 2px;min-height:32px}
+.sw .add,.fx .add{border:1.5px dashed rgba(255,255,255,.35)!important;background:transparent!important;color:var(--mute);box-shadow:none!important;display:grid;place-items:center;font-size:24px;line-height:1}
+.fx .add{font-size:14px;flex-direction:column;gap:2px}
+.fx .add b{font-size:22px;font-weight:400;line-height:1}
+.fx button .star{position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.fx button{position:relative}
+.sw.sm{grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.sw .off{background:repeating-linear-gradient(45deg,#222 0 4px,#111 4px 8px)!important}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.08);z-index:9}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);max-height:62vh;overflow:auto;background:rgba(14,17,22,.97);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));z-index:10;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -20px 50px rgba(0,0,0,.5)}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 6px}
+.sh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;background:rgba(14,17,22,.97);padding:6px 0;z-index:1}
+.sh h3{margin:0;font:700 19px "Titillium Web",sans-serif}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:22px;cursor:pointer;line-height:1}
+.sheet h4{margin:16px 0 8px;font:600 14.5px "Titillium Web",sans-serif;color:var(--ink);display:flex;align-items:center;gap:8px}
+.sheet h4 b{width:20px;height:20px;border-radius:50%;background:var(--acc);color:#0a0c10;font-size:12px;display:grid;place-items:center}
+.field{display:grid;gap:4px;margin-top:6px}
+.field span{font-size:14px;color:var(--mute)}
+.field input{font:16px "Titillium Web",sans-serif;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+.cprev{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.cprev i{width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 24px -4px var(--g),inset 0 0 0 2px rgba(255,255,255,.2)}
+.cprev b{display:block;font-size:17px}.cprev small{color:var(--mute);font-variant-numeric:tabular-nums}
+input.trk::-webkit-slider-runnable-track{background:var(--trk)!important;height:10px;border-radius:5px}
+input.trk::-webkit-slider-thumb{margin-top:-6px}
+input.trk::-moz-range-track{background:var(--trk)!important;height:10px;border-radius:5px}
+input.trk::-moz-range-progress{background:transparent}
+.motions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.motions button{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:2px 10px;text-align:left;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:10px 12px;cursor:pointer;font:600 14.5px "Titillium Web",sans-serif;min-height:58px}
+.motions svg{width:26px;height:12px;color:var(--mute);grid-row:span 2}
+.motions small{font-weight:400;font-size:12.5px;color:var(--mute);line-height:1.25}
+.motions button[aria-pressed=true]{border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.08)}
+.motions button[aria-pressed=true] svg{color:var(--acc)}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg2 button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:600 14.5px "Titillium Web",sans-serif;cursor:pointer}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg2 button[aria-pressed=true]{border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.08)}
+.row2{display:flex;gap:10px;margin-top:6px}
+.row2 .btn{flex:1}
+.btn.pri{background:#f3f5f8;color:#0a0c10;border-color:#f3f5f8}
+.btn.ghost{color:#ff8f8f;border-color:rgba(255,120,120,.4);background:transparent;flex:0 0 32%}
+@media(max-width:380px){.fx{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chip.off i{background:#6b7280;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.chip.search i,.tbtn[aria-pressed=true] svg{animation:none}}
+
+/* landscape phone: car fills the left side, controls in a slim column on the right */
+@media (orientation:landscape) and (max-height:540px){
+  :root{--cw:min(360px,40vw)}
+  .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) var(--cw);align-items:start;padding:0;min-height:100dvh}
+  [data-island=right] .app{padding-right:env(safe-area-inset-right)}
+  .side{grid-column:1;grid-row:1/span 9;position:sticky;top:0;height:100dvh;overflow:hidden}
+  .hero{position:absolute;inset:0;aspect-ratio:auto;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+  .side header{position:absolute;top:0;left:0;right:0;z-index:2;padding:max(10px,env(safe-area-inset-top)) 22px 24px calc(16px + env(safe-area-inset-left));background:linear-gradient(180deg,rgba(5,7,10,.55),transparent)}
+  .status{position:absolute;left:0;right:0;bottom:0;z-index:2;margin:0;padding:34px 26px calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:linear-gradient(0deg,rgba(5,7,10,.8),transparent)}
+  [data-island=right] .side header,[data-island=right] .status{padding-left:18px}
+  .status h1{font-size:23px}
+  .power{width:54px;height:54px}
+  main,.demo{grid-column:2}
+  main{padding-top:max(8px,env(safe-area-inset-top))}
+  .card{margin:10px 10px 0 4px;padding:15px}
+  .sw{gap:7px}
+  .fx{gap:6px}
+  .demo{margin-bottom:96px}
+  nav.tabbar{left:auto;right:0;transform:none;width:var(--cw);padding-right:10px}
+  [data-island=right] nav.tabbar{width:calc(var(--cw) + env(safe-area-inset-right));padding-right:calc(10px + env(safe-area-inset-right))}
+  .toast{left:auto;right:calc(var(--cw) / 2);transform:translateX(50%)}
+  .sheet{left:auto;right:0;transform:none;width:var(--cw);max-height:94dvh;border-radius:22px 0 0 0;padding-right:14px}
+  [data-island=right] .sheet{width:calc(var(--cw) + env(safe-area-inset-right));padding-right:calc(14px + env(safe-area-inset-right))}
+  .scrim{background:transparent}
+}
+</style>
+</head>
+<body>
+<div class="bgphoto" aria-hidden="true"></div>
+<div class="app">
+  <div class="side">
+  <header>
+    <div class="logo"><svg viewBox="0 0 30 18" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h17l-5 9"/><path d="M28 5" /></svg>Glowline</div>
+    <button class="chip off" id="conn"><i></i><span>Not connected</span></button>
+  </header>
+
+  <div class="hero" id="stage"><canvas id="cv" aria-label="Your Hornet at sunset with the running lights showing the current color and effect"></canvas></div>
+
+  <div class="status">
+    <div><h1 id="sTitle"></h1><p id="sSub"></p></div>
+    <button class="power" id="power" aria-label="Lights on or off" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  </div>
+
+  <main id="t-lights">
+    <section class="card"><h2>Color <span class="hr"><small id="colName"></small><button class="link" id="editColor" hidden>Edit</button></span></h2><div class="sw" id="sw"></div></section>
+    <section class="card"><h2>Effect <span class="hr"><button class="link" id="editAnim" hidden>Edit</button></span></h2><div class="fx" id="fx"></div></section>
+    <section class="card">
+      <label class="ctl"><span>Brightness</span><input type="range" id="b" min="5" max="100"><output id="bOut"></output></label>
+      <label class="ctl"><span>Speed</span><input type="range" id="s" min="0.25" max="3" step="0.05"><output id="sOut"></output></label>
+    </section>
+  </main>
+
+  <main id="t-scenes" hidden>
+    <section class="card"><h2>Scenes <small>Tap to apply</small></h2><div class="scenes" id="scenes"></div>
+      <button class="btn" id="saveScene">Save current look as a scene</button></section>
+  </main>
+
+  <main id="t-device" hidden>
+    <section class="card">
+      <div class="dev"><div class="ic"><svg viewBox="0 0 30 18" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h17l-5 9"/></svg></div>
+        <div><b>Glowline DRL kit</b><small>2023 Hornet · both headlights, one connection</small></div></div>
+      <dl class="kv">
+        <dt>Status</dt><dd id="dStat">Not connected</dd>
+        <dt>Device</dt><dd id="dName">None</dd>
+        <dt>Firmware</dt><dd id="fw">1.0.0</dd>
+        <dt>App version</dt><dd id="appVer"></dd>
+        <dt>LEDs</dt><dd id="dLeds"></dd>
+      </dl>
+      <button class="btn" id="btConnect"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span>Connect with Bluetooth</span></button>
+      <p class="note" id="btNote">The app finds your lights and connects by itself when they turn on. You can also tap Connect to pick them yourself. The driver-side headlight controls both.</p>
+    </section>
+  </main>
+
+  <main id="t-dev" hidden>
+    <section class="card">
+      <h2>Developer <small>Hidden menu</small></h2>
+      <label class="ctl"><span>LEDs / side</span><input type="range" id="n" min="12" max="72" step="1"><output id="nOut"></output></label>
+      <dl class="kv"><dt>Live power</dt><dd id="tW">0.0 W</dd></dl>
+      <div class="meter"><div id="pm"></div></div>
+      <p class="note">Power assumes 12 V RGBW pixels at about 12 mA per channel. Check your strip's datasheet.</p>
+      <button class="btn" id="lockDev">Lock developer mode</button>
+    </section>
+    <section class="card">
+      <h2>LED strip type <small id="stripName"></small></h2>
+      <div class="seg2 seg3" id="stripType"><button data-s="0">RGBW</button><button data-s="1">RGB</button><button data-s="2">RGB alt</button></div>
+      <p class="note">RGBW is SK6812 RGBW (4 LEDs per pixel, with white). RGB is WS2812B and most plain RGB strips. If colors look like a rainbow or wrong, try the other types. Changes the real lights instantly, no reflashing.</p>
+    </section>
+    <section class="card">
+      <h2>Test lights <small id="testState">Off</small></h2>
+      <div class="tests">
+        <button class="tbtn" data-test="1" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Left turn</button>
+        <button class="tbtn" data-test="3" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 20h20Z"/><path d="M12 9.5 7.5 17h9Z"/></svg>Hazards</button>
+        <button class="tbtn" data-test="2" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Right turn</button>
+      </div>
+      <p class="note">Sweeps the signaling headlight amber, inner end to outer, and freezes the other one in your chosen color, on the car image and, when connected, on the real lights. Tap again to stop. Left is the driver side. Leaving this tab locks developer mode and stops any test.</p>
+    </section>
+    <section class="card">
+      <h2>Controller firmware <small>ESP32-C3 · Bluetooth LE</small></h2>
+      <p class="note" style="margin:0">Flash the same file to both headlights. The side jumper makes the driver side the one your phone connects to; it passes every change to the passenger side.</p>
+      <button class="btn" id="copy">Copy firmware</button>
+      <pre><code id="code"></code></pre>
+    </section>
+    <section class="card">
+      <h2>Bluetooth protocol</h2>
+      <dl class="kv" style="margin-top:0;font-size:13px">
+        <dt>Service</dt><dd id="uSvc"></dd><dt>Characteristic</dt><dd id="uChr"></dd>
+        <dt>Packet</dt><dd>16 bytes</dd><dt>Pair ID</dt><dd id="uPair"></dd></dl>
+      <p class="note">on, R, G, B, W, effect 0 to 7, brightness 0 to 100, speed × 20, test (0 none, 1 left, 2 right, 3 hazards), then for custom animations (effect 8): motion 0 to 6, second color R, G, B, W, direction, then LED strip type (0 RGBW, 1 RGB, 2 RGB in R-G-B order). The phone writes to the driver side only, which relays to the passenger side over ESP-NOW 20 times a second, tagged with the pair ID so another car&#39;s kit is ignored.</p>
+    </section>
+  </main>
+
+  <p class="demo">The car image previews your lights. Connect a Glowline controller over Bluetooth to drive the real ones. Keep red and blue off public roads.</p>
+</div>
+
+<nav class="tabbar" role="tablist">
+  <button role="tab" data-t="lights" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h12l-4 7"/><path d="M17 6l3-2M18 11h3M17 15l3 2"/></svg>Lights</button>
+  <button role="tab" data-t="scenes" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16"/></svg>Scenes</button>
+  <button role="tab" data-t="device" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Device</button>
+  <button role="tab" data-t="dev" aria-selected="false" id="devTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/></svg>Dev</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="colorSheet" hidden role="dialog" aria-modal="true" aria-labelledby="csT">
+  <div class="grab"></div>
+  <div class="sh"><h3 id="csT">New color</h3><button class="x" data-close aria-label="Close">&times;</button></div>
+  <div class="cprev"><i id="csDot"></i><div><b id="csLabel"></b><small id="csHex"></small></div></div>
+  <label class="field"><span>Name</span><input id="csName" maxlength="20" placeholder="My color" autocomplete="off"></label>
+  <label class="ctl"><span>Hue</span><input type="range" class="trk" id="csH" min="0" max="359"><output id="csHo"></output></label>
+  <label class="ctl"><span>Richness</span><input type="range" class="trk" id="csS" min="0" max="100"><output id="csSo"></output></label>
+  <label class="ctl"><span>White LED</span><input type="range" class="trk" id="csW" min="0" max="255"><output id="csWo"></output></label>
+  <p class="note">Lower richness fades toward white. The white LED adds a cleaner, brighter white on top. The car shows your color as you slide.</p>
+  <div class="row2"><button class="btn ghost" id="csDel" hidden>Delete</button><button class="btn pri" id="csSave">Save color</button></div>
+</section>
+<section class="sheet" id="animSheet" hidden role="dialog" aria-modal="true" aria-labelledby="amT">
+  <div class="grab"></div>
+  <div class="sh"><h3 id="amT">New animation</h3><button class="x" data-close aria-label="Close">&times;</button></div>
+  <label class="field"><span>Name</span><input id="amName" maxlength="20" placeholder="My animation" autocomplete="off"></label>
+  <h4><b>1</b> Pick a motion</h4><div class="motions" id="amMotion"></div>
+  <h4><b>2</b> Main color</h4><div class="sw sm" id="amC1"></div>
+  <h4><b>3</b> Second color</h4><div class="sw sm" id="amC2"></div>
+  <h4><b>4</b> Direction</h4><div class="seg2" id="amDir"><button data-d="0">Inner → outer</button><button data-d="1">Outer → inner</button></div>
+  <h4><b>5</b> Speed</h4><label class="ctl" style="margin-top:0"><span>Speed</span><input type="range" id="amS" min="0.25" max="3" step="0.05"><output id="amSo"></output></label>
+  <div class="row2"><button class="btn ghost" id="amDel" hidden>Delete</button><button class="btn pri" id="amSave">Save animation</button></div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const frac=x=>x-Math.floor(x);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRESETS=[
+  {n:'Daylight white',hex:'#000000',w:255},{n:'Cool white',hex:'#7fb2ff',w:190},{n:'Ice blue',hex:'#2f8bff',w:40},
+  {n:'Amber',hex:'#ff7a00',w:0},{n:'Acid green',hex:'#39ff6a',w:0},{n:'Violet',hex:'#9b3dff',w:0},{n:'Red',hex:'#ff1a1a',w:0}];
+const FX=[
+  {id:'solid',n:'Solid',i:'M1 5h20',f:()=>1,c:'return 1.0;'},
+  {id:'breathe',n:'Breathe',i:'M1 8 Q6 0 11 5 T21 3',f:(i,n,t)=>.55+.45*Math.sin(t*2.4),c:'return 0.55 + 0.45 * sin(t * 2.4);'},
+  {id:'sweep',n:'Welcome',i:'M1 9 L15 1 H21',f:(i,n,t)=>{const c=t%4;return c<3.2?clamp(c/1.2*n-i,0,1):clamp(1-(c-3.2)/.8,0,1)},
+   c:'float c = fmod(t, 4.0);\n  if (c < 3.2) return constrain(c / 1.2 * n - i, 0.0, 1.0);\n  return constrain(1.0 - (c - 3.2) / 0.8, 0.0, 1.0);'},
+  {id:'chase',n:'Chase',i:'M1 5h4M9 5h4M17 5h4',f:(i,n,t)=>.06+.94*Math.pow(.5+.5*Math.cos((i-t*12)*Math.PI/4),3),c:'return 0.06 + 0.94 * pow(0.5 + 0.5 * cos((i - t * 12.0) * PI / 4.0), 3.0);'},
+  {id:'scan',n:'Scanner',i:'M1 9 L11 1 L21 9',f:(i,n,t)=>{const p=(Math.sin(t*2.2)*.5+.5)*(n-1);return Math.max(.05,1-Math.abs(i-p)/5)},
+   c:'float p = (sin(t * 2.2) * 0.5 + 0.5) * (n - 1);\n  return max(0.05f, 1.0f - fabs(i - p) / 5.0f);'},
+  {id:'sparkle',n:'Sparkle',i:'M3 5h1M9 2h1M14 7h1M19 4h1',f:(i,n,t)=>frac(Math.sin(i*12.9898+Math.floor(t*8)*78.233)*43758.5453)<.08?1:.15,c:'return random(100) < 8 ? 1.0 : 0.15;'},
+  {id:'turn',n:'Sequential',i:'M1 5h12M13 1l5 4-5 4',f:(i,n,t)=>{const c=t%1;return c<.6?clamp(c/.6*n-i,0,1):0},
+   c:'float c = fmod(t, 1.0);\n  return c < 0.6 ? constrain(c / 0.6 * n - i, 0.0, 1.0) : 0.0;'},
+  {id:'rainbow',n:'Rainbow',i:'M1 8 Q11 -4 21 8',rainbow:1,f:()=>1,c:'return 1.0;'}];
+const PATH=[[[.1994,.4833],[.2119,.44],[.1719,.44],[.1294,.4422]],[[.5013,.4489],[.4763,.4144],[.55,.3967],[.6231,.3853]]];
+const SCENES0=[
+  {n:'Daily drive',hex:'#000000',w:255,fx:'solid',b:100,s:1},
+  {n:'Welcome home',hex:'#7fb2ff',w:190,fx:'sweep',b:85,s:1},
+  {n:'Car meet',hex:'#9b3dff',w:0,fx:'scan',b:90,s:1.4},
+  {n:'Night show',hex:'#000000',w:0,fx:'rainbow',b:80,s:1}];
+
+const S={on:true,hex:'#7fb2ff',w:190,fx:'sweep',b:85,s:1,n:36,scenes:SCENES0,colors:[],anims:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('glowline1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('glowline1',JSON.stringify(S))}catch(e){}};
+S.dev=false;S.colors=S.colors||[];S.anims=S.anims||[];
+if(!S.pair){S.pair='0x'+Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()}
+const rgb=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
+const mixW=(r,g,b,w)=>[Math.min(255,r+w),Math.min(255,g+w*.94),Math.min(255,b+w*.86)];
+const hsv=h=>{const f=k=>{const x=(k+h/60)%6;return 255*(1-Math.max(0,Math.min(x,4-x,1)))};return[f(5),f(3),f(1)]};
+const fxOf=(id=S.fx)=>{const f=FX.find(f=>f.id===id);if(f)return f;const a=(S.anims||[]).find(x=>x.id===id);return a?{id:a.id,n:a.n,custom:a,i:MOTIONS[a.motion].i}:FX[0]};
+const colOf=sc=>{const f=fxOf(sc.fx);if(f.custom)return `linear-gradient(135deg,${cssCol(f.custom.c1.hex,f.custom.c1.w)},${cssCol(f.custom.c2.hex,f.custom.c2.w)})`;return f.rainbow?'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)':f.col?'rgb(255,120,20)':`rgb(${mixW(...rgb(sc.hex),+sc.w).map(v=>v|0).join(',')})`};
+const presetName=()=>{const f=fxOf();if(f.custom)return 'Custom animation';return f.rainbow?'Rainbow':f.col?'Amber':(PRESETS.find(p=>p.hex===S.hex&&p.w==S.w)||S.colors.find(p=>p.hex===S.hex&&p.w==S.w)||{n:'Custom'}).n};
+const APP_VERSION='1.3 (Dec 4)';   // change this each time you upload an update, so you can see it arrived
+const MA=.012;
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600)};
+
+/* ---------- UI ---------- */
+const MOTIONS=[
+  {n:'Steady',d:'Still, blends main into second',i:'M1 5h20'},
+  {n:'Pulse',d:'Breathes between the two',i:'M1 8 Q6 0 11 5 T21 3'},
+  {n:'Wipe',d:'Each color sweeps across in turn',i:'M1 9 L15 1 H21'},
+  {n:'Chase',d:'Waves of main color run along',i:'M1 5h4M9 5h4M17 5h4'},
+  {n:'Bounce',d:'A dot runs back and forth',i:'M1 9 L11 1 L21 9'},
+  {n:'Twinkle',d:'Main sparkles over second',i:'M3 5h1M9 2h1M14 7h1M19 4h1'},
+  {n:'Flow',d:'The two colors drift along',i:'M1 5 Q6 0 11 5 T21 5'}];
+const cssCol=(hex,w)=>`rgb(${mixW(...rgb(hex),+w).map(v=>v|0).join(',')})`;
+const icon=d=>`<svg viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function renderSw(){
+  $('#sw').innerHTML=PRESETS.map((p,i)=>{const c=cssCol(p.hex,p.w);return `<button data-p="${i}" aria-label="${p.n}" title="${p.n}" style="background:${c};--g:${c}"></button>`}).join('')
+   +S.colors.map(p=>{const c=cssCol(p.hex,p.w);return `<button data-c="${esc(p.id)}" aria-label="${esc(p.n)}" title="${esc(p.n)}" style="background:${c};--g:${c}"></button>`}).join('')
+   +(S.colors.length<12?`<button class="add" data-add aria-label="Create a custom color">+</button>`:'');
+}
+function renderFx(){
+  $('#fx').innerHTML=FX.map(f=>`<button data-f="${f.id}">${icon(f.i)}${f.n}</button>`).join('')
+   +S.anims.map(a=>`<button data-f="${esc(a.id)}"><i class="star" aria-hidden="true"></i>${icon(MOTIONS[a.motion].i)}${esc(a.n)}</button>`).join('')
+   +(S.anims.length<12?`<button class="add" data-add aria-label="Create a custom animation"><b>+</b>Create</button>`:'');
+}
+const fillR=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+function renderScenes(){
+  $('#scenes').innerHTML=S.scenes.map((sc,i)=>`<button class="scene" data-i="${i}"><i style="background:${colOf(sc)};--g:${colOf(sc).startsWith('rgb')?colOf(sc):'#fff'}"></i><span><b>${esc(sc.n)}</b><small>${esc(fxOf(sc.fx).n)} · ${sc.b|0}%</small></span><em>Apply</em></button>`).join('');
+}
+let peakW=.01;
+function sync(){
+  const f=fxOf();
+  ['b','s','n'].forEach(k=>{const el=$('#'+k);el.value=S[k];fillR(el)});
+  $('#bOut').textContent=S.b+'%';$('#sOut').textContent=(+S.s).toFixed(1)+'×';$('#nOut').textContent=S.n;
+  $('#dLeds').textContent=`${S.n} per side · ${S.n*2} total`;
+  document.querySelectorAll('#fx button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.fx));
+  document.querySelectorAll('#sw button').forEach(b=>{const p=b.dataset.p!=null?PRESETS[b.dataset.p]:S.colors.find(c=>c.id===b.dataset.c);b.setAttribute('aria-pressed',!!p&&!f.col&&!f.rainbow&&!f.custom&&p.hex===S.hex&&p.w==S.w)});
+  const cc=S.colors.find(c=>c.hex===S.hex&&c.w==S.w);$('#editColor').hidden=!(cc&&!f.custom&&!f.col&&!f.rainbow);$('#editAnim').hidden=!f.custom;
+  $('#power').setAttribute('aria-pressed',S.on);
+  const base=f.custom?mixW(...rgb(f.custom.c1.hex),+f.custom.c1.w):f.col?mixW(...f.col.slice(0,3),f.col[3]):mixW(...rgb(S.hex),+S.w);
+  const [r,g,b]=f.rainbow?[150,220,255]:base,m=Math.max(r,g,b,1),k=230/m;
+  document.documentElement.style.setProperty('--acc',`rgb(${clamp(r*k,90,255)|0},${clamp(g*k,90,255)|0},${clamp(b*k,90,255)|0})`);
+  $('#sTitle').textContent=S.on?f.n:'Lights off';
+  $('#sSub').textContent=S.on?`${presetName()} · ${S.b}% brightness`:'Tap power to turn them on';
+  $('#colName').textContent=presetName();
+  const [pr,pg,pb,pw]=f.custom?[...rgb(f.custom.c1.hex),+f.custom.c1.w]:f.rainbow?[255,255,0,0]:f.col||[...rgb(S.hex),+S.w];
+  peakW=Math.max((pr+pg+pb+pw)/255*MA*S.b/100*S.n*2*12,.01);
+  document.querySelectorAll('#stripType button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===(S.strip|0)));
+  $('#stripName').textContent=['SK6812 RGBW','WS2812B RGB','RGB, R-G-B order'][S.strip|0];
+  code();save();send();
+}
+$('#sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('add' in b.dataset){openColor();return}
+  const p=b.dataset.p!=null?PRESETS[b.dataset.p]:S.colors.find(c=>c.id===b.dataset.c);if(!p)return;S.hex=p.hex;S.w=p.w;S.on=true;const f=fxOf();if(f.rainbow||f.custom)S.fx='solid';sync()};   // other animations keep running in the new color
+$('#fx').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('add' in b.dataset){openAnim();return}
+  S.fx=b.dataset.f;const a=S.anims.find(x=>x.id===S.fx);if(a)S.s=a.speed;S.on=true;sync()};
+['b','s','n'].forEach(k=>$('#'+k).addEventListener('input',e=>{S[k]=+e.target.value;sync()}));
+$('#stripType').onclick=e=>{const b=e.target.closest('button');if(b){S.strip=+b.dataset.s;sync();toast('Strip type: '+b.textContent)}};
+$('#power').onclick=()=>{S.on=!S.on;sync();toast(S.on?'Lights on':'Lights off')};
+$('#scenes').onclick=e=>{const b=e.target.closest('.scene');if(!b)return;const sc=S.scenes[b.dataset.i];
+  Object.assign(S,{hex:sc.hex,w:sc.w,fx:sc.fx,b:sc.b,s:sc.s,on:true});sync();tab('lights');toast(`${sc.n} applied`)};
+$('#saveScene').onclick=()=>{S.scenes=[...S.scenes,{n:`My scene ${S.scenes.length-SCENES0.length+1}`,hex:S.hex,w:S.w,fx:S.fx,b:S.b,s:S.s}];renderScenes();save();toast('Scene saved')};
+function stopTest(){if(!testMode)return;testMode=0;document.querySelectorAll('.tbtn').forEach(x=>x.setAttribute('aria-pressed','false'));$('#testState').textContent='Off';send()}
+function closeDev(){if(!S.dev)return;S.dev=false;save();applyDev();stopTest()}
+function tab(t){if(t!=='dev')closeDev();document.querySelectorAll('.tabbar button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));
+  document.querySelectorAll('main').forEach(m=>m.hidden=m.id!=='t-'+t);scrollTo({top:0})}
+document.querySelector('.tabbar').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+/* ---------- custom colors & animations ---------- */
+let previewColor=null,previewAnim=null,cDraft=null,aDraft=null,lastFocus=null;
+const hsHex=(h,s)=>'#'+hsv(h).map(v=>Math.round(255-(255-v)*s/100).toString(16).padStart(2,'0')).join('');
+function customPx(a,i,n,t){
+  const ii=a.dir?n-1-i:i,u=n>1?ii/(n-1):0;let m=1;
+  switch(a.motion){
+    case 0:m=1-u;break;
+    case 1:m=.5+.5*Math.sin(t*1.6);break;
+    case 2:{const c=t%4,fl=clamp((c%2)/1.2*n-ii,0,1);m=c<2?fl:1-fl;break}
+    case 3:m=Math.pow(.5+.5*Math.cos((ii-t*12)*Math.PI/4),3);break;
+    case 4:{const p=(Math.sin(t*2.2)*.5+.5)*(n-1);m=Math.max(0,1-Math.abs(ii-p)/4);break}
+    case 5:m=frac(Math.sin(Math.round(ii)*12.9898+Math.floor(t*8)*78.233)*43758.5453)<.1?1:0;break;
+    case 6:m=.5+.5*Math.sin((u-t*.35)*Math.PI*2);break;
+  }
+  const A=[...rgb(a.c1.hex),+a.c1.w],B=[...rgb(a.c2.hex),+a.c2.w];
+  return A.map((v,j)=>B[j]+(v-B[j])*m);
+}
+function openSheet(id){lastFocus=document.activeElement;scrollTo({top:0,behavior:'smooth'});$('#scrim').hidden=false;$(id).hidden=false;$(id).scrollTop=0}
+function closeSheets(){$('#scrim').hidden=true;$('#colorSheet').hidden=true;$('#animSheet').hidden=true;previewColor=null;previewAnim=null;try{lastFocus&&lastFocus.focus({preventScroll:true})}catch(e){}}
+$('#scrim').onclick=closeSheets;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheets);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheets()});
+
+/* color builder */
+function paintColor(){
+  const d=cDraft,hex=hsHex(d.h,d.s),c=cssCol(hex,d.w);d.hex=hex;previewColor={hex,w:d.w};
+  $('#csDot').style.background=c;$('#csDot').style.setProperty('--g',c);
+  $('#csLabel').textContent=d.n.trim()||'My color';$('#csHex').textContent=`${hex.toUpperCase()} · white ${d.w}`;
+  $('#csHo').textContent=d.h+'°';$('#csSo').textContent=d.s+'%';$('#csWo').textContent=d.w;
+  $('#csH').style.setProperty('--trk','linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)');
+  $('#csS').style.setProperty('--trk',`linear-gradient(90deg,#fff,${hsHex(d.h,100)})`);
+  $('#csW').style.setProperty('--trk',`linear-gradient(90deg,${cssCol(hex,0)},${cssCol(hex,255)})`);
+}
+function openColor(c){
+  cDraft=c?{...c}:{n:'',h:200,s:70,w:0};
+  $('#csT').textContent=c?'Edit color':'New color';$('#csDel').hidden=!c;
+  $('#csName').value=cDraft.n;$('#csH').value=cDraft.h;$('#csS').value=cDraft.s;$('#csW').value=cDraft.w;
+  paintColor();openSheet('#colorSheet');
+}
+$('#csName').oninput=e=>{cDraft.n=e.target.value;paintColor()};
+['H','S','W'].forEach(k=>$('#cs'+k).addEventListener('input',e=>{cDraft[k.toLowerCase()]=+e.target.value;paintColor()}));
+$('#csSave').onclick=()=>{const d=cDraft;d.n=d.n.trim()||`Color ${S.colors.length+1}`;
+  if(d.id)S.colors=S.colors.map(c=>c.id===d.id?d:c);else{d.id='k'+Date.now().toString(36);S.colors=[...S.colors,d]}
+  S.hex=d.hex;S.w=d.w;S.on=true;const f=fxOf();if(f.rainbow||f.custom)S.fx='solid';
+  closeSheets();renderSw();sync();toast(`${d.n} saved`)};
+$('#csDel').onclick=()=>{S.colors=S.colors.filter(c=>c.id!==cDraft.id);closeSheets();renderSw();sync();toast('Color deleted')};
+$('#editColor').onclick=()=>{const c=S.colors.find(c=>c.hex===S.hex&&c.w==S.w);if(c)openColor(c)};
+
+/* animation builder */
+const colorChoices=()=>[...PRESETS,...S.colors].map(p=>({n:p.n,hex:p.hex,w:+p.w}));
+function swList(list,sel,withOff){
+  return (withOff?`<button class="off" data-hex="#000000" data-w="0" aria-label="Off" title="Off" aria-pressed="${sel.hex==='#000000'&&+sel.w===0}"></button>`:'')
+   +list.map(c=>{const css=cssCol(c.hex,c.w);return `<button data-hex="${c.hex}" data-w="${c.w}" aria-label="${esc(c.n)}" title="${esc(c.n)}" style="background:${css};--g:${css}" aria-pressed="${c.hex===sel.hex&&c.w===+sel.w}"></button>`}).join('');
+}
+function paintAnim(){
+  const d=aDraft;previewAnim=d;
+  $('#amMotion').innerHTML=MOTIONS.map((m,i)=>`<button data-m="${i}" aria-pressed="${d.motion===i}">${icon(m.i)}<span>${m.n}</span><small>${m.d}</small></button>`).join('');
+  $('#amC1').innerHTML=swList(colorChoices(),d.c1,false);$('#amC2').innerHTML=swList(colorChoices(),d.c2,true);
+  document.querySelectorAll('#amDir button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===d.dir));
+  $('#amS').value=d.speed;fillR($('#amS'));$('#amSo').textContent=(+d.speed).toFixed(1)+'×';
+}
+function openAnim(a){
+  aDraft=a?JSON.parse(JSON.stringify(a)):{n:'',motion:6,c1:{hex:S.hex,w:+S.w},c2:{hex:'#9b3dff',w:0},dir:0,speed:1};
+  $('#amT').textContent=a?'Edit animation':'New animation';$('#amDel').hidden=!a;$('#amName').value=aDraft.n;
+  paintAnim();openSheet('#animSheet');
+}
+$('#amName').oninput=e=>{aDraft.n=e.target.value};
+$('#amMotion').onclick=e=>{const b=e.target.closest('button');if(b){aDraft.motion=+b.dataset.m;paintAnim()}};
+const pickCol=k=>e=>{const b=e.target.closest('button');if(b){aDraft[k]={hex:b.dataset.hex,w:+b.dataset.w};paintAnim()}};
+$('#amC1').onclick=pickCol('c1');$('#amC2').onclick=pickCol('c2');
+$('#amDir').onclick=e=>{const b=e.target.closest('button');if(b){aDraft.dir=+b.dataset.d;paintAnim()}};
+$('#amS').addEventListener('input',e=>{aDraft.speed=+e.target.value;fillR(e.target);$('#amSo').textContent=(+e.target.value).toFixed(1)+'×'});
+$('#amSave').onclick=()=>{const d=aDraft;d.n=d.n.trim()||`${MOTIONS[d.motion].n} ${S.anims.length+1}`;
+  if(d.id)S.anims=S.anims.map(a=>a.id===d.id?d:a);else{d.id='a'+Date.now().toString(36);S.anims=[...S.anims,d]}
+  S.fx=d.id;S.s=d.speed;S.on=true;closeSheets();renderFx();sync();toast(`${d.n} saved`)};
+$('#amDel').onclick=()=>{const id=aDraft.id;S.anims=S.anims.filter(a=>a.id!==id);if(S.fx===id)S.fx='solid';closeSheets();renderFx();sync();toast('Animation deleted')};
+$('#editAnim').onclick=()=>{const f=fxOf();if(f.custom)openAnim(f.custom)};
+
+/* ---------- secret developer mode ---------- */
+let taps=0,tapT;
+$('#fw').onclick=()=>{if(S.dev){toast('Developer mode is already on');return}
+  clearTimeout(tapT);tapT=setTimeout(()=>taps=0,2000);taps++;
+  if(taps>=7){S.dev=true;taps=0;save();applyDev();toast('Developer mode unlocked');tab('dev')}
+  else if(taps>=4)toast(`${7-taps} more taps`)};
+function applyDev(){$('#devTab').hidden=!S.dev}
+$('#lockDev').onclick=()=>{tab('device');toast('Developer mode locked')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.dev)tab('device')});
+
+/* ---------- turn signal test ---------- */
+let testMode=0,turnT=0;
+const TEST_NAMES=['Off','Left turn','Right turn','Hazards'];
+document.querySelector('.tests').onclick=e=>{const b=e.target.closest('.tbtn');if(!b)return;
+  const m=+b.dataset.test;testMode=testMode===m?0:m;turnT=0;
+  document.querySelectorAll('.tbtn').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.test===testMode));
+  $('#testState').textContent=TEST_NAMES[testMode];send();if(testMode)toast(TEST_NAMES[testMode]+' test')};
+// image side 0 = passenger (right), side 1 = driver (left)
+const turnOn=si=>testMode===3||(testMode===1&&si===1)||(testMode===2&&si===0);
+function turnLevel(i,n,tt){const c=tt%.8;if(c<.45)return clamp(c/.45*n-i,0,1);return c<.6?1:0}   // sequential amber sweep: fill, hold, off
+// the other side holds still in the chosen color (white for rainbow / amber effects)
+function steadyPx(){if(!S.on)return[0,0,0,0];const f=fxOf(),k=S.b/100;if(f.custom)return[...rgb(f.custom.c1.hex),+f.custom.c1.w].map(v=>v*k);if(f.rainbow||f.col)return[0,0,0,255*k];const [r,g,b,w]=[...rgb(S.hex),+S.w];return[r*k,g*k,b*k,w*k]}
+
+/* ---------- Bluetooth ---------- */
+const SVC='6f1c0001-3b2a-4d7e-9c51-0a6b8e2f4d10',CHR='6f1c0002-3b2a-4d7e-9c51-0a6b8e2f4d10';
+$('#uSvc').textContent=SVC;$('#uChr').textContent=CHR;$('#uPair').textContent=S.pair;
+const bt={dev:null,ch:null,busy:false,again:false};
+function setConn(st,name){
+  const c=$('#conn');c.classList.toggle('off',st==='off');c.classList.toggle('search',st==='search');
+  const label=st==='on'?'Connected':st==='search'?'Connecting…':'Not connected';
+  c.querySelector('span').textContent=label;$('#dStat').textContent=label;
+  $('#dName').textContent=st==='on'&&name?name:'None';
+  $('#btConnect span').textContent=st==='on'?'Disconnect':'Connect with Bluetooth';
+}
+function btNote(m){$('#btNote').textContent=m}
+async function connect(){
+  if(window.GlowBLE){                       // installed iPhone app: native Bluetooth
+    if(window.GlowBLE.connected){await window.GlowBLE.disconnect();return}
+    try{
+      setConn('search');
+      const d=await window.GlowBLE.connect(SVC,()=>{bt.ch=null;bt.native=false;setConn('off');toast('Disconnected')});
+      bt.native=true;bt.ch=true;setConn('on',d.name);btNote('Connected. Changes you make are sent to the lights instantly.');send();toast('Lights connected');
+    }catch(e){setConn('off');btNote("Couldn't connect. Check Bluetooth is on, the car is on, and you're close to the driver-side headlight.");tab('device');toast('Connection failed')}
+    return;
+  }
+  if(bt.dev&&bt.dev.gatt.connected){bt.dev.gatt.disconnect();return}
+  if(!navigator.bluetooth){btNote("This browser can't use Bluetooth. Open the app in Chrome on Android, Windows or Mac. On iPhone use a Bluetooth browser such as Bluefy.");tab('device');toast('Bluetooth not available');return}
+  try{
+    setConn('search');
+    const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'Glowline'}],optionalServices:[SVC]});
+    d.addEventListener('gattserverdisconnected',()=>{bt.ch=null;setConn('off');toast('Disconnected')});
+    const srv=await d.gatt.connect();const svc=await srv.getPrimaryService(SVC);
+    bt.ch=await svc.getCharacteristic(CHR);bt.dev=d;setConn('on',d.name);btNote('Connected. Changes you make are sent to the lights instantly.');send();toast('Lights connected');
+  }catch(e){
+    setConn('off');
+    if(e&&e.name==='NotFoundError'){toast('No device chosen');return}
+    btNote(e&&e.name==='SecurityError'?"Bluetooth is blocked in this preview window. It works once the app is opened on its own page in Chrome.":"Couldn't connect. Check the controller has power and is in range, then try again.");
+    tab('device');toast('Connection failed');
+  }
+}
+async function send(){
+  if(!bt.ch)return;if(bt.busy){bt.again=true;return}
+  bt.busy=true;
+  const F=fxOf(),A=F.custom;let f=FX.findIndex(x=>x.id===S.fx);if(A)f=8;
+  const [r,g,b,w]=A?[...rgb(A.c1.hex),+A.c1.w]:F.col||[...rgb(S.hex),+S.w];
+  const [r2,g2,b2,w2]=A?[...rgb(A.c2.hex),+A.c2.w]:[0,0,0,0];
+  const pkt=new Uint8Array([S.on?1:0,r,g,b,w,Math.max(0,f),S.b,Math.round(S.s*20),testMode,A?A.motion:0,r2,g2,b2,w2,A?A.dir:0,S.strip|0]);
+  try{if(bt.native)await window.GlowBLE.write(SVC,CHR,pkt);else await (bt.ch.writeValueWithoutResponse?bt.ch.writeValueWithoutResponse(pkt):bt.ch.writeValue(pkt))}catch(e){}
+  bt.busy=false;if(bt.again){bt.again=false;send()}
+}
+$('#conn').onclick=connect;$('#btConnect').onclick=connect;
+// installed iPhone app: lights that reconnect by themselves when they power on
+if(window.GlowBLE&&window.GlowBLE.listen)window.GlowBLE.listen(
+  name=>{bt.native=true;bt.ch=true;setConn('on',name);btNote('Connected automatically. Changes you make are sent to the lights instantly.');send();toast('Lights connected')},
+  ()=>{bt.ch=null;bt.native=false;setConn('off');btNote('Lights are off or out of range. The app reconnects by itself when they turn back on.');toast('Lights disconnected')});
+
+/* ---------- firmware ---------- */
+const FW=String.raw`// Glowline DRL controller firmware 1.5.0, one board per headlight
+// Board: ESP32-C3 (Arduino-ESP32 core 2.x or 3.x). Library: Adafruit NeoPixel.
+//
+// Flash the SAME firmware to both headlights. The side jumper picks the role:
+//   JP1 open   = MAIN   (driver side). Talks to the phone over Bluetooth and
+//                        relays every change to the other headlight.
+//   JP1 closed = FOLLOW (passenger side). No Bluetooth. Listens to MAIN over
+//                        ESP-NOW and copies its color, effect and timing.
+// The phone only ever sees and connects to one device: Glowline-DRL.
+#include <Adafruit_NeoPixel.h>
+#include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <Preferences.h>
+
+#define PIN_DATA    4      // to level shifter, then the LED flex board
+#define PIN_SIDE    5      // JP1: open = MAIN, closed to GND = FOLLOW
+#define PIN_LED_EN  6      // high = LED power on
+const int n = __N__;       // LEDs in this headlight, pixel 0 = inner end
+const uint32_t PAIR_ID = __PAIR__;   // both headlights must share this number
+#define RF_CHANNEL  1
+
+#define SVC_UUID "__SVC__"
+#define CHR_UUID "__CHR__"
+
+Adafruit_NeoPixel strip(n, PIN_DATA, NEO_GRBW + NEO_KHZ800);
+const uint8_t BCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+// state: on, r, g, b, w, effect, brightness, speed*20, test,
+//        motion, r2, g2, b2, w2, direction          (last six: custom animations)
+// effect: 0-7 built in, 8 = custom.  test: 0 none, 1 left, 2 right, 3 hazards (driver side = left)
+// st[15] = LED strip type, set in the app's Dev tab: 0 RGBW (SK6812), 1 RGB (WS2812B), 2 RGB in R-G-B order
+volatile uint8_t st[16] = {1, 127, 178, 255, 190, 2, 85, 20, 0, 0, 0, 0, 0, 0, 0, 0};
+volatile float rxT = -1;          // MAIN's animation clock, last received
+volatile float rxTT = -1;         // MAIN's turn-signal clock, last received
+volatile uint32_t lastRx = 0;
+bool isMain = true;
+float t = 0;      // effect clock (scaled by speed)
+float tt = 0;     // turn-signal clock (real seconds)
+
+neoPixelType stripType(uint8_t t) {
+  return t == 1 ? NEO_GRB + NEO_KHZ800 : t == 2 ? NEO_RGB + NEO_KHZ800 : NEO_GRBW + NEO_KHZ800;
+}
+
+// Build one pixel color. RGB strips have no white LED, so white is mixed into R, G and B.
+uint32_t px(float r, float g, float b, float w) {
+  if (st[15] == 1 || st[15] == 2) {
+    r = r + w > 255 ? 255 : r + w;
+    g = g + w * 0.94f > 255 ? 255 : g + w * 0.94f;
+    b = b + w * 0.86f > 255 ? 255 : b + w * 0.86f;
+    w = 0;
+  }
+  return strip.Color((uint8_t)r, (uint8_t)g, (uint8_t)b, (uint8_t)w);
+}
+
+Preferences prefs;            // remembers the last look across power cycles
+uint8_t savedSt[16];
+
+struct __attribute__((packed)) SyncPkt { uint32_t pair; uint8_t st[16]; float t; float tt; };
+
+// ---------- Bluetooth (MAIN only) ----------
+class Rx : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override {
+    auto v = c->getValue();
+    if (v.length() >= 8)
+      for (int i = 0; i < 16; i++) st[i] = i < (int)v.length() ? (uint8_t)v[i] : 0;
+  }
+};
+class Conn : public BLEServerCallbacks {
+  void onDisconnect(BLEServer *s) override { BLEDevice::startAdvertising(); }
+};
+void setupBle() {
+  BLEDevice::init("Glowline-DRL");
+  BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new Conn());
+  BLEService *svc = server->createService(SVC_UUID);
+  BLECharacteristic *chr = svc->createCharacteristic(CHR_UUID,
+      BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  chr->setCallbacks(new Rx());
+  svc->start();
+  BLEAdvertising *adv = BLEDevice::getAdvertising();
+  adv->addServiceUUID(SVC_UUID);
+  adv->setScanResponse(true);
+  BLEDevice::startAdvertising();
+}
+
+// ---------- Headlight-to-headlight link (ESP-NOW) ----------
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+void onSync(const esp_now_recv_info_t *info, const uint8_t *d, int len) {
+#else
+void onSync(const uint8_t *mac, const uint8_t *d, int len) {
+#endif
+  if (isMain || len != sizeof(SyncPkt)) return;
+  SyncPkt p;
+  memcpy(&p, d, sizeof(p));
+  if (p.pair != PAIR_ID) return;     // ignore other cars running Glowline
+  for (int i = 0; i < 16; i++) st[i] = p.st[i];
+  rxT = p.t;
+  rxTT = p.tt;
+  lastRx = millis();
+}
+void setupLink() {
+  WiFi.mode(WIFI_STA);               // radio only, never joins a network
+  esp_wifi_set_channel(RF_CHANNEL, WIFI_SECOND_CHAN_NONE);
+  esp_now_init();
+  esp_now_register_recv_cb(onSync);
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, BCAST, 6);
+  peer.channel = RF_CHANNEL;
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = false;
+  esp_now_add_peer(&peer);
+}
+
+// ---------- Turn signal test ----------
+// Sequential amber sweep on the signaling side: fill inner to outer, hold, off.
+// One cycle every 0.8 s, about 75 a minute.
+float turnLevel(float i, float tt) {
+  float c = fmod(tt, 0.8);
+  if (c < 0.45) return constrain(c / 0.45 * n - i, 0.0, 1.0);
+  return c < 0.6 ? 1.0 : 0.0;
+}
+
+// ---------- Effects ----------
+float level(int fx, float i, float t) {
+  switch (fx) {
+    case 1: return 0.55 + 0.45 * sin(t * 2.4);                                   // breathe
+    case 2: { float c = fmod(t, 4.0);                                            // welcome
+              if (c < 3.2) return constrain(c / 1.2 * n - i, 0.0, 1.0);
+              return constrain(1.0 - (c - 3.2) / 0.8, 0.0, 1.0); }
+    case 3: return 0.06 + 0.94 * pow(0.5 + 0.5 * cos((i - t * 12.0) * PI / 4.0), 3.0); // chase
+    case 4: { float p = (sin(t * 2.2) * 0.5 + 0.5) * (n - 1);                    // scanner
+              return max(0.05f, 1.0f - fabsf(i - p) / 5.0f); }
+    case 5: return random(100) < 8 ? 1.0 : 0.15;                                 // sparkle
+    case 6: { float c = fmod(t, 1.0);                                            // sequential
+              return c < 0.6 ? constrain(c / 0.6 * n - i, 0.0, 1.0) : 0.0; }
+    default: return 1.0;                                                         // solid, rainbow
+  }
+}
+
+// ---------- Custom animations ----------
+// Returns how much of the main color to show (0 = second color, 1 = main color).
+float customMix(uint8_t motion, float ii, float t) {
+  float u = n > 1 ? ii / (n - 1) : 0;
+  switch (motion) {
+    case 0: return 1.0 - u;                                                       // steady blend
+    case 1: return 0.5 + 0.5 * sin(t * 1.6);                                      // pulse
+    case 2: { float c = fmod(t, 4.0);                                             // wipe
+              float f = constrain(fmod(c, 2.0) / 1.2 * n - ii, 0.0, 1.0);
+              return c < 2.0 ? f : 1.0 - f; }
+    case 3: return pow(0.5 + 0.5 * cos((ii - t * 12.0) * PI / 4.0), 3.0);         // chase
+    case 4: { float p = (sin(t * 2.2) * 0.5 + 0.5) * (n - 1);                     // bounce
+              return max(0.0f, 1.0f - fabsf(ii - p) / 4.0f); }
+    case 5: return random(100) < 10 ? 1.0 : 0.0;                                  // twinkle
+    case 6: return 0.5 + 0.5 * sin((u - t * 0.35) * 2.0 * PI);                    // flow
+    default: return 1.0;
+  }
+}
+
+void setup() {
+  pinMode(PIN_SIDE, INPUT_PULLUP);
+  delay(5);
+  isMain = digitalRead(PIN_SIDE) == HIGH;
+  pinMode(PIN_LED_EN, OUTPUT);
+  digitalWrite(PIN_LED_EN, LOW);
+  strip.begin();
+
+  // Start in the last look the app set, so the lights come on in your style before the phone connects
+  prefs.begin("glowline", false);
+  if (prefs.getBytesLength("st") == 16) {
+    uint8_t tmp[16];
+    prefs.getBytes("st", tmp, 16);
+    for (int i = 0; i < 16; i++) st[i] = tmp[i];
+    st[8] = 0;                       // never start in a turn-signal test
+  }
+  for (int i = 0; i < 16; i++) savedSt[i] = st[i];
+
+  setupLink();
+  if (isMain) setupBle();
+}
+
+void loop() {
+  static uint32_t lastMs = millis(), lastTx = 0;
+  uint32_t now = millis();
+  float dt = (now - lastMs) / 1000.0;
+  t += dt * (st[7] / 20.0);
+  tt += dt;
+  lastMs = now;
+  static uint8_t lastTest = 0;
+  if (st[8] != lastTest) { if (isMain) tt = 0; lastTest = st[8]; }   // restart the sweep
+
+  if (isMain) {
+    if (now - lastTx >= 50) {          // 20 sync packets a second
+      SyncPkt p;
+      p.pair = PAIR_ID;
+      for (int i = 0; i < 16; i++) p.st[i] = st[i];
+      p.t = t;
+      p.tt = tt;
+      esp_now_send(BCAST, (uint8_t *)&p, sizeof(p));
+      lastTx = now;
+    }
+  } else if (rxT >= 0) {               // pull our clock onto MAIN's
+    float e = rxT - t;
+    if (fabsf(e) > 0.5) t = rxT; else t += e * 0.2;
+    float e2 = rxTT - tt;
+    if (fabsf(e2) > 0.2) tt = rxTT; else tt += e2 * 0.3;
+    rxT = -1;
+  }
+
+  // Save the look 2 s after it stops changing (keeps flash writes rare)
+  static bool dirty = false;
+  static uint32_t changedAt = 0;
+  bool diff = false;
+  for (int i = 0; i < 16; i++) if (i != 8 && savedSt[i] != st[i]) { savedSt[i] = st[i]; diff = true; }
+  if (diff) { dirty = true; changedAt = now; }
+  if (dirty && now - changedAt > 2000) {
+    uint8_t tmp[16];
+    for (int i = 0; i < 16; i++) tmp[i] = st[i];
+    tmp[8] = 0;
+    prefs.putBytes("st", tmp, 16);
+    dirty = false;
+  }
+
+  uint8_t test = st[8];
+  bool turn = test == 3 || (test == 1 && isMain) || (test == 2 && !isMain);
+  bool on = st[0] || turn;
+  digitalWrite(PIN_LED_EN, on ? HIGH : LOW);
+  uint8_t fx = st[5];
+  float bright = st[6] / 100.0;
+  uint8_t r = st[1], g = st[2], b = st[3], w = st[4];
+  if (test && !turn) {                 // other side: freeze in the chosen color
+    if (fx == 7) { r = 0; g = 0; b = 0; w = 255; }
+    fx = 0;
+  }
+  static uint8_t curType = 255;        // switch strip type when the app changes it
+  if (st[15] != curType) { curType = st[15]; strip.updateType(stripType(curType)); strip.clear(); }
+
+  for (int i = 0; i < n; i++) {
+    uint32_t c;
+    if (!on) c = 0;
+    else if (turn) {
+      float k = turnLevel(i, tt);
+      c = px(255 * k, 90 * k, 0, 0);
+    } else if (fx == 7) {
+      uint16_t hue = (uint32_t)i * 65535 / n + (uint32_t)(t * 16384);
+      c = Adafruit_NeoPixel::gamma32(Adafruit_NeoPixel::ColorHSV(hue, 255, 255 * bright));
+    } else if (fx == 8) {
+      float ii = st[14] ? n - 1 - i : i;
+      float m = customMix(st[9], ii, t);
+      c = px((st[10] + (r - st[10]) * m) * bright, (st[11] + (g - st[11]) * m) * bright,
+             (st[12] + (b - st[12]) * m) * bright, (st[13] + (w - st[13]) * m) * bright);
+    } else {
+      float k = level(fx, i, t) * bright;
+      c = px(r * k, g * k, b * k, w * k);
+    }
+    strip.setPixelColor(i, c);
+  }
+  strip.show();
+  delay(16);
+}
+`;
+let rawCode='';
+function code(){rawCode=FW.replace('__N__',S.n).replace('__PAIR__',S.pair).replace('__SVC__',SVC).replace('__CHR__',CHR);$('#code').textContent=rawCode}
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(rawCode);toast('Firmware copied')}
+  catch(e){const r=document.createRange();r.selectNodeContents($('#code'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected, press copy')}};
+
+/* ---------- scene ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'),gc=document.createElement('canvas'),gx=gc.getContext('2d');
+let W=0,H=0,dpr=1,rect={x:0,y:0,w:1,h:1};
+const probe=document.createElement('div');probe.style.cssText='position:fixed;left:0;top:0;width:0;height:0;padding-left:env(safe-area-inset-left);visibility:hidden;pointer-events:none';document.body.appendChild(probe);
+let safeL=0;
+// which side the notch / Dynamic Island is on when the phone is sideways
+function islandSide(){const a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0);
+  if(innerWidth<=innerHeight)return 'none';return a===90?'left':(a===270||a===-90)?'right':'left'}
+function resize(){const side=islandSide();document.documentElement.dataset.island=side;const r=cv.getBoundingClientRect();safeL=side==='left'?Math.max(0,(parseFloat(getComputedStyle(probe).paddingLeft)||0)-r.left):0;dpr=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(1,W*dpr);cv.height=Math.max(1,H*dpr)}
+const ro=new ResizeObserver(resize);ro.observe($('#stage'));
+addEventListener('orientationchange',()=>setTimeout(resize,150));if(screen.orientation)screen.orientation.addEventListener('change',()=>setTimeout(resize,150));
+const img=new Image();let imgOK=false;img.onload=()=>imgOK=true;img.src='scene.jpg';
+const toScr=([x,y])=>[rect.x+x*rect.w,rect.y+y*rect.h];
+function pathPts(){
+  return PATH.map(q=>{const p=q.map(toScr),seg=[];let tot=0;
+    for(let j=1;j<p.length;j++){const d=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);seg.push(d);tot+=d}
+    const M=160,out=[];for(let i=0;i<M;i++){let d=i/(M-1)*tot,j=0;while(j<seg.length-1&&d>seg[j]){d-=seg[j];j++}
+      const u=seg[j]?Math.min(1,d/seg[j]):0;out.push([p[j][0]+(p[j+1][0]-p[j][0])*u,p[j][1]+(p[j+1][1]-p[j][1])*u])}return out});
+}
+function pixel(i,n,t,f){
+  if(previewColor){const k=S.b/100;return[...rgb(previewColor.hex),+previewColor.w].map(v=>v*k)}
+  if(previewAnim){const k=S.b/100;return customPx(previewAnim,i,n,t).map(v=>v*k)}
+  if(!S.on)return[0,0,0,0];
+  if(f.custom)return customPx(f.custom,i,n,t).map(v=>v*S.b/100);
+  const k=clamp(f.f(i,n,t),0,1)*S.b/100;
+  if(f.rainbow){const c=hsv((i/n*360+t*90)%360);return[c[0]*k,c[1]*k,c[2]*k,0]}
+  const [r,g,b,w]=f.col||[...rgb(S.hex),+S.w];return[r*k,g*k,b*k,w*k];
+}
+let tAcc=0,last=performance.now(),avgW=0,ch=0,fc=0;
+function leds(pts,R,cr){
+  const f=fxOf(),n=S.n;
+  const cols=pts.map((side,si)=>side.map((_,i)=>{const fi=i/(side.length-1)*(n-1);const [r,g,b,w]=turnOn(si)?(k=>[255*k,90*k,0,0])(turnLevel(fi,n,turnT)):testMode?steadyPx():pixel(f.id==='sparkle'?Math.round(fi):fi,n,tAcc,f);ch+=(r+g+b+w)*n/side.length;return mixW(r,g,b,w)}));
+  if(gc.width!==cv.width||gc.height!==cv.height){gc.width=cv.width;gc.height=cv.height}
+  gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,gc.width,gc.height);gx.setTransform(ctx.getTransform());gx.lineCap='round';gx.lineJoin='round';
+  let any=false;
+  pts.forEach((side,si)=>{for(let i=0;i<side.length-1;i++){const a=cols[si][i],b=cols[si][i+1];if(Math.max(...a,...b)<3)continue;any=true;
+    const g=gx.createLinearGradient(...side[i],...side[i+1]);g.addColorStop(0,`rgb(${a.map(v=>v|0).join(',')})`);g.addColorStop(1,`rgb(${b.map(v=>v|0).join(',')})`);
+    gx.beginPath();gx.moveTo(...side[i]);gx.lineTo(...side[i+1]);gx.lineWidth=cr*3.2;gx.strokeStyle=g;gx.stroke()}});
+  if(!any)return;
+  const k=ctx.getTransform().a;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';
+  [[R*2.2,.55],[R*1.1,.9],[R*.45,.85],[R*.15,.6]].forEach(([bl,al])=>{ctx.filter=`blur(${Math.max(1,bl*k)}px)`;ctx.globalAlpha=al;ctx.drawImage(gc,0,0)});
+  ctx.restore();
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  pts.forEach((side,si)=>{for(let i=0;i<side.length-1;i++){const a=cols[si][i],b=cols[si][i+1];if(Math.max(...a,...b)<3)continue;
+    const g=ctx.createLinearGradient(...side[i],...side[i+1]);
+    const c=d=>{const L=Math.max(...d)/255;return `rgba(${d.map(v=>v+(255-v)*.55*L|0).join(',')},${Math.min(1,L*1.6).toFixed(3)})`};
+    g.addColorStop(0,c(a));g.addColorStop(1,c(b));ctx.beginPath();ctx.moveTo(...side[i]);ctx.lineTo(...side[i+1]);ctx.lineWidth=cr*2.2;ctx.strokeStyle=g;ctx.stroke()}});
+  ctx.restore();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);
+  const ar=imgOK?img.height/img.width:900/1600,fit=Math.max(W,H/ar);rect={w:fit,h:fit*ar};
+  // center the headlights in the area not covered by the notch / Dynamic Island
+  const L=safeL,mid=L+(W-L)/2;rect.x=clamp(mid-fit*.375,W-fit,0);if(rect.x+fit*.12<L+8)rect.x=L+8-fit*.12;   // photo fills the edge; only shift if a headlight would hide
+  rect.y=(H-rect.h)/2;
+  if(!imgOK)return;
+  ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h);ctx.fillStyle=S.on?'rgba(4,6,10,.18)':'rgba(4,6,10,.3)';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.lineCap=ctx.lineJoin='round';const lw=fit*.009;
+  const tr=dy=>PATH.forEach(q=>{const p=q.map(toScr);ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]+dy);p.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]+dy));ctx.stroke()});
+  ctx.strokeStyle='#4a4e54';ctx.lineWidth=lw*.95;tr(0);ctx.strokeStyle='#767c84';ctx.lineWidth=lw*.7;tr(0);
+  ctx.strokeStyle='#a3a9b0';ctx.lineWidth=lw*.4;tr(-lw*.08);ctx.strokeStyle='rgba(235,240,245,.55)';ctx.lineWidth=Math.max(.8,lw*.14);tr(-lw*.22);ctx.restore();
+  leds(pathPts(),Math.max(8,fit*.017),Math.max(1.8,fit*.0028));
+}
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;tAcc+=dt*(previewAnim?previewAnim.speed:S.s);turnT+=dt;
+  if(W){ch=0;draw();const watts=ch/255*MA*12;avgW+=(watts-avgW)*.08;
+    if(++fc%6===0){$('#tW').textContent=avgW.toFixed(1)+' W';$('#pm').style.width=clamp(avgW/peakW*100,0,100)+'%'}}
+  requestAnimationFrame(frame);
+}
+$('#appVer').textContent=APP_VERSION;
+// show a quick note the first time a new version opens
+try{const seen=localStorage.getItem('glowlineVer');if(seen!==APP_VERSION&&(seen||localStorage.getItem('glowline1')))setTimeout(()=>toast('Updated to '+APP_VERSION.split(' ')[0]),900);localStorage.setItem('glowlineVer',APP_VERSION)}catch(e){}
+applyDev();renderSw();renderFx();renderScenes();sync();resize();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
