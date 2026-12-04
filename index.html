@@ -126,7 +126,7 @@ input.trk::-moz-range-progress{background:transparent}
 .motions button[aria-pressed=true] svg{color:var(--acc)}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .seg2 button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink);font:600 14.5px "Titillium Web",sans-serif;cursor:pointer}
-.seg3{grid-template-columns:repeat(3,1fr)}
+.seg3{grid-template-columns:repeat(3,1fr)}.seg4{grid-template-columns:repeat(4,1fr);row-gap:6px}
 .seg2 button[aria-pressed=true]{border-color:rgba(255,255,255,.85);background:rgba(255,255,255,.08)}
 .row2{display:flex;gap:10px;margin-top:6px}
 .row2 .btn{flex:1}
@@ -221,8 +221,8 @@ input.trk::-moz-range-progress{background:transparent}
     </section>
     <section class="card">
       <h2>LED strip type <small id="stripName"></small></h2>
-      <div class="seg2 seg3" id="stripType"><button data-s="0">RGBW</button><button data-s="1">RGB</button><button data-s="2">RGB alt</button></div>
-      <p class="note">RGBW is SK6812 RGBW (4 LEDs per pixel, with white). RGB is WS2812B and most plain RGB strips. If colors look like a rainbow or wrong, try the other types. Changes the real lights instantly, no reflashing.</p>
+      <div class="seg2 seg4" id="stripType"><button data-s="0">GRBW</button><button data-s="7">RGBW</button><button data-s="1">GRB</button><button data-s="2">RGB</button><button data-s="3">BRG</button><button data-s="4">RBG</button><button data-s="5">GBR</button><button data-s="6">BGR</button></div>
+      <p class="note">Pick Red on the Lights tab, then tap through these until the strip shows solid red. GRBW and RGBW are for strips with a white LED (SK6812 RGBW). The rest are for plain RGB strips: GRB is WS2812B and WS2815, and 12 V WS2811 strips are often BRG or RBG. Changes the real lights instantly, no reflashing.</p>
     </section>
     <section class="card">
       <h2>Test lights <small id="testState">Off</small></h2>
@@ -321,7 +321,7 @@ const hsv=h=>{const f=k=>{const x=(k+h/60)%6;return 255*(1-Math.max(0,Math.min(x
 const fxOf=(id=S.fx)=>{const f=FX.find(f=>f.id===id);if(f)return f;const a=(S.anims||[]).find(x=>x.id===id);return a?{id:a.id,n:a.n,custom:a,i:MOTIONS[a.motion].i}:FX[0]};
 const colOf=sc=>{const f=fxOf(sc.fx);if(f.custom)return `linear-gradient(135deg,${cssCol(f.custom.c1.hex,f.custom.c1.w)},${cssCol(f.custom.c2.hex,f.custom.c2.w)})`;return f.rainbow?'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)':f.col?'rgb(255,120,20)':`rgb(${mixW(...rgb(sc.hex),+sc.w).map(v=>v|0).join(',')})`};
 const presetName=()=>{const f=fxOf();if(f.custom)return 'Custom animation';return f.rainbow?'Rainbow':f.col?'Amber':(PRESETS.find(p=>p.hex===S.hex&&p.w==S.w)||S.colors.find(p=>p.hex===S.hex&&p.w==S.w)||{n:'Custom'}).n};
-const APP_VERSION='1.3 (Dec 4)';   // change this each time you upload an update, so you can see it arrived
+const APP_VERSION='1.4 (Dec 4)';   // change this each time you upload an update, so you can see it arrived
 const MA=.012;
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600)};
 
@@ -369,7 +369,7 @@ function sync(){
   const [pr,pg,pb,pw]=f.custom?[...rgb(f.custom.c1.hex),+f.custom.c1.w]:f.rainbow?[255,255,0,0]:f.col||[...rgb(S.hex),+S.w];
   peakW=Math.max((pr+pg+pb+pw)/255*MA*S.b/100*S.n*2*12,.01);
   document.querySelectorAll('#stripType button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===(S.strip|0)));
-  $('#stripName').textContent=['SK6812 RGBW','WS2812B RGB','RGB, R-G-B order'][S.strip|0];
+  $('#stripName').textContent=['RGBW strip, G-R-B-W','RGB strip, G-R-B','RGB strip, R-G-B','RGB strip, B-R-G','RGB strip, R-B-G','RGB strip, G-B-R','RGB strip, B-G-R','RGBW strip, R-G-B-W'][S.strip|0]||'';
   code();save();send();
 }
 $('#sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('add' in b.dataset){openColor();return}
