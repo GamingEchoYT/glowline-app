@@ -24,7 +24,7 @@ body{color:var(--ink);font:16px/1.45 "Titillium Web",system-ui,sans-serif;-webki
 header{display:flex;align-items:center;gap:10px;padding:max(16px,env(safe-area-inset-top)) 18px 10px}
 .logo{display:flex;align-items:center;gap:9px;font:700 20px/1 "Titillium Web",sans-serif;letter-spacing:.02em}
 .logo svg{width:30px;height:18px}
-.chip{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13.5px;padding:7px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:var(--ink)}
+.chip{margin-left:14px;display:flex;align-items:center;gap:7px;font-size:13.5px;padding:7px 12px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:var(--ink)}
 .chip i{width:8px;height:8px;border-radius:50%;background:#46d483;box-shadow:0 0 8px #46d483}
 .chip.off i{background:#6b7280;box-shadow:none}
 .chip.search i{background:#f2c14e;box-shadow:0 0 8px #f2c14e;animation:pulse 1s infinite}
@@ -40,8 +40,8 @@ header{display:flex;align-items:center;gap:10px;padding:max(16px,env(safe-area-i
 .card{margin:14px 14px 0;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .card h2{font:600 16px/1.2 "Titillium Web",sans-serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:baseline}
 .card h2 small{font-weight:400;font-size:13.5px;color:var(--mute)}
-.sw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
-.sw button{aspect-ratio:1;width:100%;min-height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;box-shadow:0 0 16px -4px var(--g)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:9px}
+.sw button{aspect-ratio:1;width:100%;border-radius:50%;border:2px solid rgba(255,255,255,.15);cursor:pointer;box-shadow:0 0 16px -4px var(--g)}
 .sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.6),0 0 0 5px #fff,0 0 22px var(--g)}
 .fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .fx button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink);font:600 13px/1.15 "Titillium Web",sans-serif;min-height:66px;border-radius:14px;cursor:pointer;padding:8px 4px;text-align:center}
@@ -153,7 +153,7 @@ input.trk::-moz-range-progress{background:transparent}
   main,.demo{grid-column:2}
   main{padding-top:max(8px,env(safe-area-inset-top))}
   .card{margin:10px 10px 0 4px;padding:15px}
-  .sw{gap:7px}
+  .sw{gap:6px;grid-template-columns:repeat(auto-fill,minmax(26px,1fr))}
   .fx{gap:6px}
   .demo{margin-bottom:96px}
   nav.tabbar{left:auto;right:0;transform:none;width:var(--cw);padding-right:10px}
@@ -163,7 +163,7 @@ input.trk::-moz-range-progress{background:transparent}
   [data-island=right] .sheet{width:calc(var(--cw) + env(safe-area-inset-right));padding-right:calc(14px + env(safe-area-inset-right))}
   .scrim{background:transparent}
 }
-@media (orientation:landscape) and (min-width:700px) and (min-height:541px){:root{--cw:min(400px,38vw)}}
+@media (orientation:landscape) and (min-width:700px) and (min-height:500px){:root{--cw:min(430px,42vw)}}
 </style>
 </head>
 <body>
@@ -335,7 +335,7 @@ const hsv=h=>{const f=k=>{const x=(k+h/60)%6;return 255*(1-Math.max(0,Math.min(x
 const fxOf=(id=S.fx)=>{const f=FX.find(f=>f.id===id);if(f)return f;const a=(S.anims||[]).find(x=>x.id===id);return a?{id:a.id,n:a.n,custom:a,i:MOTIONS[a.motion].i}:FX[0]};
 const colOf=sc=>{const f=fxOf(sc.fx);if(f.custom)return `linear-gradient(135deg,${cssCol(f.custom.c1.hex,f.custom.c1.w)},${cssCol(f.custom.c2.hex,f.custom.c2.w)})`;return f.rainbow?'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)':f.col?'rgb(255,120,20)':`rgb(${mixW(...rgb(sc.hex),+sc.w).map(v=>v|0).join(',')})`};
 const presetName=()=>{const f=fxOf();if(f.custom)return 'Custom animation';return f.rainbow?'Rainbow':f.col?'Amber':(PRESETS.find(p=>p.hex===S.hex&&p.w==S.w)||S.colors.find(p=>p.hex===S.hex&&p.w==S.w)||{n:'Custom'}).n};
-const APP_VERSION='1.8 (Dec 19)';   // change this each time you upload an update, so you can see it arrived
+const APP_VERSION='1.10 (Dec 21)';   // change this each time you upload an update, so you can see it arrived
 const MA=.00174;                                    // amps per color channel per pixel at full (12 V COB WS2812B: 10 W/m, 160/m)
 const wMul=()=>(S.strip|0)===0||(S.strip|0)===7?1:2.8;   // RGB strips make white from all three LEDs
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1600)};
@@ -920,12 +920,29 @@ function leds(pts,R,cr){
 }
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#05070a';ctx.fillRect(0,0,W,H);
-  const ar=imgOK?img.height/img.width:900/1600,fit=Math.max(W,H/ar);rect={w:fit,h:fit*ar};
+  const ar=imgOK?img.height/img.width:900/1600,L=safeL,mid=L+(W-L)/2;
+  // fill the area, but zoom out if that would cut off a headlight (tall areas like the unfolded iPhone Duo)
+  const cover=Math.max(W,H/ar),need=.9*(W-L)/.52,fit=Math.max(Math.min(cover,need),Math.min(W,cover));
+  rect={w:fit,h:fit*ar};
   // center the headlights in the area not covered by the notch / Dynamic Island
-  const L=safeL,mid=L+(W-L)/2;rect.x=clamp(mid-fit*.375,W-fit,0);if(rect.x+fit*.12<L+8)rect.x=L+8-fit*.12;   // photo fills the edge; only shift if a headlight would hide
+  rect.x=fit>W?clamp(mid-fit*.375,W-fit,0):(W-fit)/2;if(rect.x+fit*.12<L+8)rect.x=L+8-fit*.12;
   rect.y=(H-rect.h)/2;
   if(!imgOK)return;
-  ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h);ctx.fillStyle=S.on?'rgba(4,6,10,.18)':'rgba(4,6,10,.3)';ctx.fillRect(0,0,W,H);
+  if(rect.h<H-1||rect.w<W-1){                       // photo doesn't fill: soft blurred backdrop + feathered edges
+    const key=[W,H,fit,rect.x,dpr].join();
+    if(!draw.bk||draw.bk.key!==key){
+      const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;const b=c.getContext('2d');b.scale(dpr,dpr);
+      b.filter='blur(36px) brightness(.5) saturate(1.1)';b.drawImage(img,(W-cover)/2,(H-cover*ar)/2,cover,cover*ar);b.filter='none';
+      const o=document.createElement('canvas');o.width=Math.ceil(rect.w*dpr);o.height=Math.ceil(rect.h*dpr);const oc=o.getContext('2d');
+      oc.drawImage(img,0,0,o.width,o.height);oc.globalCompositeOperation='destination-in';
+      const f=Math.min(.14*o.height,60*dpr),gv=oc.createLinearGradient(0,0,0,o.height);
+      gv.addColorStop(0,'rgba(0,0,0,0)');gv.addColorStop(f/o.height,'#000');gv.addColorStop(1-f/o.height,'#000');gv.addColorStop(1,'rgba(0,0,0,0)');
+      oc.fillStyle=gv;oc.fillRect(0,0,o.width,o.height);
+      b.drawImage(o,rect.x,rect.y,rect.w,rect.h);
+      draw.bk={key,c};
+    }
+    ctx.drawImage(draw.bk.c,0,0,W,H);
+  } else ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h);ctx.fillStyle=S.on?'rgba(4,6,10,.18)':'rgba(4,6,10,.3)';ctx.fillRect(0,0,W,H);
   ctx.save();ctx.lineCap=ctx.lineJoin='round';const lw=fit*.009;
   const tr=dy=>PATH.forEach(q=>{const p=q.map(toScr);ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]+dy);p.slice(1).forEach(pt=>ctx.lineTo(pt[0],pt[1]+dy));ctx.stroke()});
   ctx.strokeStyle='#4a4e54';ctx.lineWidth=lw*.95;tr(0);ctx.strokeStyle='#767c84';ctx.lineWidth=lw*.7;tr(0);
